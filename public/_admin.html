@@ -1,0 +1,242 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>HolodDrop — управление</title>
+<style>
+:root{
+  --bg:#050505; --panel:#151515; --panel2:#202020; --hair:rgba(255,255,255,.09);
+  --fg:#fff; --dim:#8b8b8b; --acc:#ffc93d; --acc-deep:#f0a515;
+  --ok:#49d17a; --bad:#ff5c5c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-left))
+          calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));
+  max-width:620px;margin-inline:auto}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--dim);font-size:13px;margin:0 0 20px}
+section{background:var(--panel);border:1px solid var(--hair);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 12px;font-weight:700}
+label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 5px}
+input{width:100%;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--hair);
+  color:var(--fg);font:inherit;margin-bottom:11px}
+input:focus{outline:none;border-color:var(--acc)}
+button{border:0;font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:13px 20px;
+  background:var(--acc);color:#2a1c00;width:100%}
+button.ghost{background:var(--panel2);color:var(--fg);border:1px solid var(--hair)}
+button.danger{background:var(--bad);color:#2a0000}
+button:disabled{opacity:.5;cursor:default}
+button+button{margin-top:9px}
+.row{display:flex;gap:9px}.row button{margin-top:0}
+.state{display:flex;align-items:center;gap:10px;padding:13px;border-radius:13px;background:var(--panel2);margin-bottom:13px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--ok)}
+.dot.off{background:var(--bad)}
+.state b{font-size:14px}
+.msg{font-size:13px;margin-top:11px;min-height:19px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--hair)}
+th{color:var(--dim);font-weight:600;font-size:12px}
+td button{width:auto;padding:7px 13px;font-size:12.5px}
+.empty{color:var(--dim);font-size:13.5px;margin:0}
+.hide{display:none}
+</style>
+
+<h1>HolodDrop — управление</h1>
+<p class="sub">Эта страница ничего не хранит на сервере. Пароль живёт только в твоём браузере.</p>
+
+<section id="login">
+  <h2>Вход</h2>
+  <label for="pw">Пароль администратора — это ADMIN_SECRET из настроек Render</label>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••••••">
+  <button id="enter">Войти</button>
+  <p class="msg" id="loginMsg"></p>
+</section>
+
+<div id="panel" class="hide">
+  <section>
+    <h2>Выключатель бота</h2>
+    <div class="state"><span class="dot" id="dot"></span><b id="stateTxt">проверяем…</b></div>
+    <label for="offMsg">Что увидят игроки</label>
+    <input id="offMsg" placeholder="Попробуйте позже.">
+    <div class="row">
+      <button class="danger" id="stop">Выключить бота</button>
+      <button id="start">Включить бота</button>
+    </div>
+    <p class="msg" id="mMsg"></p>
+  </section>
+
+  <section>
+    <h2>Курс и комиссия</h2>
+    <p class="sub" style="margin:0 0 12px">GRAM пересчитывается в звёзды через доллар. Комиссия снимается при зачислении.</p>
+    <label for="gram_usd">1 GRAM в долларах</label>
+    <input id="gram_usd" type="number" step="0.0001" inputmode="decimal" placeholder="0.0085">
+    <label for="star_usd">1 звезда в долларах</label>
+    <input id="star_usd" type="number" step="0.0001" inputmode="decimal" placeholder="0.013">
+    <label for="fee_stars">Комиссия при пополнении звёздами, %</label>
+    <input id="fee_stars" type="number" step="0.1" inputmode="decimal" placeholder="0">
+    <label for="fee_gram">Комиссия при пополнении GRAM, %</label>
+    <input id="fee_gram" type="number" step="0.1" inputmode="decimal" placeholder="0">
+    <label for="min_topup">Минимальное пополнение, звёзд</label>
+    <input id="min_topup" type="number" step="1" inputmode="numeric" placeholder="50">
+    <div class="state" style="margin:4px 0 12px"><b id="rateTxt">—</b></div>
+    <button id="saveRates">Сохранить курс</button>
+    <p class="msg" id="rMsg"></p>
+  </section>
+
+  <section>
+    <h2>Зачислить вручную</h2>
+    <label for="code">Код игрока (ХД-XXXXX) или его telegram id</label>
+    <input id="code" placeholder="ХД-A7K2M">
+    <label for="gram">Сколько GRAM пришло — пересчитается по курсу, минус комиссия</label>
+    <input id="gram" type="number" step="0.0001" inputmode="decimal" placeholder="100">
+    <label for="stars">…или сразу звёздами, без пересчёта и комиссии</label>
+    <input id="stars" type="number" inputmode="numeric" placeholder="1000">
+    <label for="ref">Пометка перевода — чтобы не зачислить дважды</label>
+    <input id="ref" placeholder="перевод от 7 декабря">
+    <button id="credit">Зачислить</button>
+    <p class="msg" id="cMsg"></p>
+  </section>
+
+  <section>
+    <h2>Заявки на вывод</h2>
+    <div id="queue"><p class="empty">загружаем…</p></div>
+    <button class="ghost" id="refresh">Обновить</button>
+  </section>
+
+  <section>
+    <h2>За сутки</h2>
+    <div id="today"><p class="empty">—</p></div>
+  </section>
+
+  <section>
+    <h2>Выход</h2>
+    <p class="sub" style="margin:0 0 12px">Забыть пароль в этом браузере. Нужно, если айпад попадёт в чужие руки.</p>
+    <button class="ghost" id="logout">Выйти</button>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let KEY = '';
+try { KEY = localStorage.getItem('hd_admin') || ''; } catch {}
+
+async function api(path, body){
+  const r = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'content-type':'application/json', 'x-admin': KEY},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if(!r.ok) throw new Error(j.error || ('сервер ответил ' + r.status));
+  return j;
+}
+const say = (el, text, ok) => { const n = $(el); n.textContent = text; n.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+
+async function enter(){
+  KEY = $('#pw').value.trim();
+  if(!KEY) return say('#loginMsg', 'Введите пароль');
+  try {
+    await api('/admin/queue');
+    try { localStorage.setItem('hd_admin', KEY); } catch {}
+    $('#login').classList.add('hide');
+    $('#panel').classList.remove('hide');
+    await Promise.all([loadState(), loadQueue(), loadRates()]);
+  } catch(e){ say('#loginMsg', 'Не подошло: ' + e.message); }
+}
+$('#enter').onclick = enter;
+$('#pw').onkeydown = e => { if(e.key === 'Enter') enter(); };
+
+async function loadState(){
+  const j = await (await fetch('/api/status', {cache:'no-store'})).json();
+  $('#dot').className = 'dot' + (j.maintenance ? ' off' : '');
+  $('#stateTxt').textContent = j.maintenance ? 'выключен — игроки видят заглушку' : 'работает';
+  if(!$('#offMsg').value) $('#offMsg').value = j.message || '';
+}
+async function flip(on){
+  try {
+    await api('/admin/maintenance', {on, message: $('#offMsg').value.trim() || undefined});
+    await loadState();
+    say('#mMsg', on ? 'Бот выключен. Игроки видят заглушку.' : 'Бот снова работает.', true);
+  } catch(e){ say('#mMsg', e.message); }
+}
+$('#stop').onclick = () => flip(true);
+$('#start').onclick = () => flip(false);
+
+async function loadRates(){
+  const r = await (await fetch('/api/rates', {cache:'no-store'})).json();
+  for(const k of ['gram_usd','star_usd','fee_stars','fee_gram','min_topup'])
+    if(!$('#'+k).value) $('#'+k).value = r[k];
+  $('#rateTxt').textContent = (r.gram_stars > 0
+    ? `1 GRAM = $${r.gram_usd} = ${r.gram_stars} ★`
+    : 'курс GRAM не задан') + ` · пополнение от ${r.min_topup} ★`;
+}
+$('#saveRates').onclick = async () => {
+  const body = {};
+  for(const k of ['gram_usd','star_usd','fee_stars','fee_gram','min_topup']){
+    const v = parseFloat($('#'+k).value);
+    if(!Number.isFinite(v)) return say('#rMsg', 'Заполните все четыре поля числами');
+    body[k] = v;
+  }
+  try { await api('/admin/rates', body); await loadRates(); say('#rMsg', 'Курс сохранён', true); }
+  catch(e){ say('#rMsg', e.message); }
+};
+
+$('#credit').onclick = async () => {
+  const code = $('#code').value.trim();
+  const gram = parseFloat($('#gram').value);
+  const stars = parseInt($('#stars').value, 10);
+  if(!code) return say('#cMsg', 'Укажите код игрока');
+  if(!Number.isFinite(gram) && !Number.isFinite(stars)) return say('#cMsg', 'Укажите GRAM или звёзды');
+  const body = {code, ref: $('#ref').value.trim()};
+  if(Number.isFinite(gram)) body.gram = gram; else body.stars = stars;
+  try {
+    const j = await api('/admin/credit', body);
+    say('#cMsg', `${j.name || j.user}: было ${j.was}, стало ${j.now}`, true);
+    $('#stars').value = ''; $('#gram').value = ''; $('#ref').value = '';
+  } catch(e){ say('#cMsg', e.message); }
+};
+
+async function loadQueue(){
+  try {
+    const j = await api('/admin/queue');
+    const box = $('#queue');
+    if(!j.withdrawals.length){ box.innerHTML = '<p class="empty">Заявок нет.</p>'; }
+    else {
+      const t = document.createElement('table');
+      t.innerHTML = '<tr><th>Игрок</th><th>Подарок</th><th></th></tr>';
+      for(const w of j.withdrawals){
+        const tr = document.createElement('tr');
+        const who = document.createElement('td'); who.textContent = (w.name || w.user_id) + ' · ' + (w.pay_code || '');
+        const what = document.createElement('td'); what.textContent = w.gift;
+        const act = document.createElement('td');
+        const b = document.createElement('button'); b.textContent = 'Отправил';
+        b.onclick = async () => { b.disabled = true;
+          try { await api('/admin/sent', {id: w.id}); await loadQueue(); }
+          catch(e){ b.disabled = false; alert(e.message); } };
+        act.appendChild(b);
+        tr.append(who, what, act); t.appendChild(tr);
+      }
+      box.innerHTML = ''; box.appendChild(t);
+    }
+    const td = $('#today');
+    td.innerHTML = j.today.length
+      ? '<table>' + j.today.map(r => `<tr><td>${r.kind}</td><td>${r.n}</td><td>${r.sum ?? 0} ★</td></tr>`).join('') + '</table>'
+      : '<p class="empty">Движений не было.</p>';
+  } catch(e){ $('#queue').innerHTML = '<p class="empty">' + e.message + '</p>'; }
+}
+$('#refresh').onclick = loadQueue;
+
+$('#logout').onclick = () => {
+  try { localStorage.removeItem('hd_admin'); } catch {}
+  KEY = '';
+  $('#pw').value = '';
+  $('#panel').classList.add('hide');
+  $('#login').classList.remove('hide');
+  say('#loginMsg', 'Пароль забыт', true);
+};
+
+if(KEY){ $('#pw').value = KEY; enter(); }
+</script>
