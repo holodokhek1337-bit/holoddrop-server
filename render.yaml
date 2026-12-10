@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: holoddrop
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      # Токен бота из @BotFather — единственное, что надо вписать руками
+      - key: BOT_TOKEN
+        sync: false
+      # Эти Render придумает сам, трогать не надо
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: ADMIN_SECRET
+        generateValue: true
