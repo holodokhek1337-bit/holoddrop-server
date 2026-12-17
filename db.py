@@ -115,3 +115,15 @@ def set_setting(k: str, v: str):
     with _lock:
         db.execute("INSERT INTO settings (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
         db.commit()
+
+
+# ——— банк: сколько звёзд у заведения, из него платятся выигрыши ———
+def get_bank() -> int:
+    try:
+        return int(get_setting("bank", "0") or 0)
+    except Exception:
+        return 0
+
+
+def set_bank(v: int):
+    set_setting("bank", str(int(v)))
