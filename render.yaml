@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: python server.py
+    startCommand: python run.py
     envVars:
       # Токен бота из @BotFather — единственное, что надо вписать руками
       - key: BOT_TOKEN
@@ -14,3 +14,9 @@ services:
         generateValue: true
       - key: ADMIN_SECRET
         generateValue: true
+      # Кошелёк проекта: сюда игроки шлют GRAM
+      - key: WALLET_ADDRESS
+        value: UQCVVr38WXnIy4M1ab-tMZkn5j9lhGnctWnMwCikuywKdauu
+      # Бесплатный ключ с tonapi.io — без него блокчейн режет частые запросы
+      - key: TON_API_KEY
+        sync: false
