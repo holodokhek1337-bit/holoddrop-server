@@ -478,6 +478,8 @@ class H(BaseHTTPRequestHandler):
                     D.db.rollback()
                     return self._send(409, {"error": "подарок недоступен"})
                 D.credit(u["id"], got, "sell", f"inv:{gid}")
+                # подарок вернулся заведению целиком, звёзд отдали 90% — разница в банк
+                D.set_bank(D.get_bank() + row["price"] - got)
                 D.db.commit()
             return self._send(200, {"got": got, **state_of(u["id"])})
 
