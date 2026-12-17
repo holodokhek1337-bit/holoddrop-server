@@ -85,6 +85,7 @@ def state_of(uid: int):
     ).fetchall()
     return {
         "balance": u["balance"],
+        "bank": D.get_bank(),
         "pay_code": u["pay_code"],
         "inventory": [dict(r) for r in inv],
         "fair": {"seed_hash": u["seed_hash"], "next_hash": u["next_hash"],
@@ -112,6 +113,11 @@ def do_spin(uid: int, bet_ids: list, target_name: str):
         if not f:
             raise ValueError("такой шанс недоступен")
 
+        # из банка платится выигрыш: чего в банке нет, того и выиграть нельзя
+        bank = D.get_bank()
+        if target["p"] > bank:
+            raise ValueError("подарок недоступен: не хватает банка")
+
         nonce = u["nonce"]
         r = roll(u["server_seed"], u["client_seed"], nonce, f["p_num"], f["p_den"])
 
@@ -123,6 +129,9 @@ def do_spin(uid: int, bet_ids: list, target_name: str):
             D.db.rollback()
             raise ValueError("ставка недоступна")
         D.note(uid, "bet", -bet_value, "gifts:" + ",".join(map(str, bet_ids)))
+
+        # проигрыш оседает в банке, выигрыш из него уходит
+        D.set_bank(bank + bet_value - (target["p"] if r["win"] else 0))
 
         prize_id = None
         if r["win"]:
@@ -205,7 +214,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/health":
             return self._send(200, {"ok": True, "catalog": len(CATALOG["items"])})
         if p == "/api/catalog":
-            return self._send(200, CATALOG)
+            return self._send(200, {**CATALOG, "bank": D.get_bank()})
         if p == "/api/rates":
             return self._send(200, rates())
         if p == "/api/status":
@@ -219,7 +228,8 @@ class H(BaseHTTPRequestHandler):
                                 WHERE i.state='withdrawing' ORDER BY i.id""").fetchall()
             t = D.db.execute("""SELECT kind, COUNT(*) n, SUM(stars) sum FROM ledger
                                 WHERE created_at > ? GROUP BY kind""", (D.now() - 86400000,)).fetchall()
-            return self._send(200, {"withdrawals": [dict(r) for r in w], "today": [dict(r) for r in t]})
+            return self._send(200, {"bank": D.get_bank(), "withdrawals": [dict(r) for r in w],
+                                    "today": [dict(r) for r in t]})
         if p.startswith("/api/round/"):
             u = self._auth()
             if not u:
@@ -342,6 +352,19 @@ class H(BaseHTTPRequestHandler):
                             return self._send(400, {"error": f"недопустимое значение: {k}"})
                         D.set_setting(k, repr(v))
                 return self._send(200, rates())
+            if p == "/admin/bank":
+                cur = D.get_bank()
+                if body.get("set") is not None:
+                    v = as_int(body.get("set"))
+                    if v is None or v < 0:
+                        return self._send(400, {"error": "нужно целое число от нуля"})
+                    D.set_bank(v)
+                elif body.get("add") is not None:
+                    v = as_int(body.get("add"))
+                    if v is None:
+                        return self._send(400, {"error": "нужно целое число"})
+                    D.set_bank(max(0, cur + v))
+                return self._send(200, {"bank": D.get_bank(), "was": cur})
             if p == "/admin/maintenance":
                 on = bool(body.get("on"))
                 D.set_setting("maintenance", "1" if on else "0")
