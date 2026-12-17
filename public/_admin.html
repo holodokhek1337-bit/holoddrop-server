@@ -68,6 +68,18 @@ td button{width:auto;padding:7px 13px;font-size:12.5px}
   </section>
 
   <section>
+    <h2>Банк</h2>
+    <p class="sub" style="margin:0 0 12px">Из банка платятся выигрыши. Подарок дороже банка выиграть нельзя — он недоступен. Проигрыши банк пополняют.</p>
+    <div class="state"><b id="bankTxt">—</b></div>
+    <label for="bankSet">Поставить банк ровно, звёзд</label>
+    <input id="bankSet" type="number" inputmode="numeric" placeholder="5000">
+    <label for="bankAdd">…или прибавить (можно со знаком минус)</label>
+    <input id="bankAdd" type="number" inputmode="numeric" placeholder="1000">
+    <button id="saveBank">Сохранить банк</button>
+    <p class="msg" id="bMsg"></p>
+  </section>
+
+  <section>
     <h2>Курс и комиссия</h2>
     <p class="sub" style="margin:0 0 12px">GRAM пересчитывается в звёзды через доллар. Комиссия снимается при зачислении.</p>
     <label for="gram_usd">1 GRAM в долларах</label>
@@ -165,6 +177,19 @@ async function flip(on){
 $('#stop').onclick = () => flip(true);
 $('#start').onclick = () => flip(false);
 
+$('#saveBank').onclick = async () => {
+  const set = parseInt($('#bankSet').value, 10);
+  const add = parseInt($('#bankAdd').value, 10);
+  if(!Number.isFinite(set) && !Number.isFinite(add)) return say('#bMsg', 'Заполните одно из полей');
+  const body = Number.isFinite(set) ? {set} : {add};
+  try {
+    const j = await api('/admin/bank', body);
+    $('#bankSet').value = ''; $('#bankAdd').value = '';
+    say('#bMsg', `Банк: было ${j.was}, стало ${j.bank}`, true);
+    await loadQueue();
+  } catch(e){ say('#bMsg', e.message); }
+};
+
 async function loadRates(){
   const r = await (await fetch('/api/rates', {cache:'no-store'})).json();
   for(const k of ['gram_usd','star_usd','fee_stars','fee_gram','min_topup'])
@@ -202,6 +227,7 @@ $('#credit').onclick = async () => {
 async function loadQueue(){
   try {
     const j = await api('/admin/queue');
+    $('#bankTxt').textContent = `в банке ${j.bank} ★`;
     const box = $('#queue');
     if(!j.withdrawals.length){ box.innerHTML = '<p class="empty">Заявок нет.</p>'; }
     else {
